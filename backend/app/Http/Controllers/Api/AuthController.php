@@ -7,6 +7,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\ApiMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -24,14 +25,14 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['Email atau password salah.'],
+                'email' => [ApiMessage::text($request, 'Email atau password salah.', 'The email or password is incorrect.')],
             ]);
         }
 
         // Cek apakah email sudah diverifikasi
         if (! $user->hasVerifiedEmail()) {
             throw ValidationException::withMessages([
-                'email' => ['Email belum diverifikasi. Silakan cek inbox Anda untuk kode verifikasi.'],
+                'email' => [ApiMessage::text($request, 'Email belum diverifikasi. Silakan cek inbox Anda untuk kode verifikasi.', 'Your email has not been verified. Check your inbox for the verification code.')],
             ]);
         }
 
@@ -56,7 +57,7 @@ class AuthController extends Controller
         $plain = $newToken->plainTextToken;
 
         return response()->json([
-            'message' => 'Login berhasil.',
+            'message' => ApiMessage::text($request, 'Login berhasil.', 'Signed in successfully.'),
             'token' => $plain,
             'user' => new UserResource($user),
             'remember' => (bool) $remember,
@@ -104,7 +105,7 @@ public function register(RegisterRequest $request)
     }
 
     return response()->json([
-        'message' => 'Registrasi berhasil. Silakan cek email Anda untuk kode verifikasi.',
+        'message' => ApiMessage::text($request, 'Registrasi berhasil. Silakan cek email Anda untuk kode verifikasi.', 'Registration successful. Check your email for the verification code.'),
         'user' => new UserResource($user),
     ], 201);
 }
@@ -125,7 +126,7 @@ public function register(RegisterRequest $request)
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
-            'message' => 'Logout berhasil.',
+            'message' => ApiMessage::text($request, 'Logout berhasil.', 'Signed out successfully.'),
         ]);
     }
 }
