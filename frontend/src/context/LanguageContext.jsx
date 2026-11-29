@@ -219,9 +219,17 @@ function LanguageDomTranslator({ language }) {
       let node
       while ((node = walker.nextNode())) {
         if (!node.nodeValue.trim()) continue
-        if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue)
-        const original = originalTextNodes.get(node), key = original.trim()
-        if (uiTranslations[key]) node.nodeValue = original.replace(key, uiTranslations[key])
+        const current = node.nodeValue
+        const previous = originalTextNodes.get(node)
+        const original = previous && current === previous.translated ? previous.source : current
+        const key = original.trim()
+        if (uiTranslations[key]) {
+          const translated = original.replace(key, uiTranslations[key])
+          originalTextNodes.set(node, { source: original, translated })
+          if (current !== translated) node.nodeValue = translated
+        } else if (previous && current !== previous.translated) {
+          originalTextNodes.set(node, { source: current, translated: current })
+        }
       }
       if (root.querySelectorAll) root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el => {
         ['placeholder','aria-label','title'].forEach(attr => {
@@ -236,7 +244,7 @@ function LanguageDomTranslator({ language }) {
     if (language === 'id') {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       let node
-      while ((node = walker.nextNode())) if (originalTextNodes.has(node)) node.nodeValue = originalTextNodes.get(node)
+      while ((node = walker.nextNode())) { const previous = originalTextNodes.get(node); if (previous && node.nodeValue === previous.translated) node.nodeValue = previous.source }
       document.querySelectorAll('[data-id-placeholder],[data-id-aria-label],[data-id-title]').forEach(el => {
         ['placeholder','aria-label','title'].forEach(attr => {
           const source = el.getAttribute('data-id-' + attr)
