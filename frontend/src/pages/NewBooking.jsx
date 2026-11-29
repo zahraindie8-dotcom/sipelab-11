@@ -80,7 +80,15 @@ export default function NewBooking() {
   }
 
     const handleDateChange = (value) => {
-      const digits = value.replace(/\D/g, '').slice(0, 8)
+      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+        const [year, month, day] = value.split('-').map(Number)
+        const iso = new Date(year, month - 1, day)
+        if (iso.getFullYear() === year && iso.getMonth() === month - 1 && iso.getDate() === day) {
+          setForm({ ...form, date: value, date_display: `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}` })
+          return
+        }
+      }
+      const digits = value.replace(/\\D/g, '').slice(0, 8)
 
       let display = digits
       if (digits.length > 2) {
