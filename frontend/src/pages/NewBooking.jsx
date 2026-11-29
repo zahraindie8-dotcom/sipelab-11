@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import client, { extractError } from '../api/client'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { IconCalendar, IconFlask, IconPlus, IconUsers, IconCheckCircle, IconX } from '../components/icons'
 
 export default function NewBooking() {
   const { toast } = useToast()
   const { user } = useAuth()
+  const { language, t } = useLanguage()
   const navigate = useNavigate()
   
-  const isGuru = user?.role === 'guru'
+  const isSiswa = user?.role === 'siswa'
   
   const [labs, setLabs] = useState([])
   const [form, setForm] = useState({
@@ -37,8 +39,8 @@ export default function NewBooking() {
     client
       .get('/labs', { params: { per_page: 50, status: 'active' } })
       .then((res) => setLabs(res.data.data))
-      .catch(() => toast('Gagal memuat daftar lab.', 'error'))
-  }, [toast])
+      .catch(() => toast(t('loadingLabs'), 'error'))
+  }, [toast, t])
 
   // Update selectedLab when lab_id changes
   useEffect(() => {
@@ -115,17 +117,26 @@ export default function NewBooking() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setSubmitting(true)
     setError(null)
+    if (!form.date) {
+      setError(t('invalidDate'))
+      return
+    }
+    setSubmitting(true)
     try {
       const payload = { ...form }
+      delete payload.date_display
+      payload.kelas = payload.kelas.trim() || null
+      payload.jurusan = payload.jurusan.trim() || null
+      payload.purpose = payload.purpose.trim() || null
+      payload.notes = payload.notes.trim() || null
       if (payload.participant_count) {
         payload.participant_count = parseInt(payload.participant_count, 10)
       } else {
         delete payload.participant_count
       }
       const res = await client.post('/bookings', payload)
-      toast('Borrowing berhasil diajukan! Pengajuan borrowing berhasil dikirim dan sedang menunggu persetujuan admin/guru.')
+      toast(language === 'en' ? 'Borrowing request submitted successfully and is awaiting teacher/administrator approval.' : 'Pengajuan peminjaman berhasil dikirim dan sedang menunggu persetujuan guru/admin.')
       navigate('/bookings', { state: { highlight: res.data.data?.id } })
     } catch (err) {
       setError(extractError(err))
@@ -137,10 +148,10 @@ export default function NewBooking() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">Borrowing Lab</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('borrowingLab')}</h1>
           {user?.role === 'siswa' && (
             <p className="text-sm text-slate-500">
-              Ajukan peminjaman lab. Borrowing perlu disetujui admin/guru terlebih dahulu.
+              {t('studentNotice')}
             </p>
           )}
       </div>
@@ -156,7 +167,7 @@ export default function NewBooking() {
           {/* Pilih Lab */}
           <div>
             <label className="label" htmlFor="bk-lab">
-              Pilih Laboratorium
+              {t('chooseLab')}
             </label>
             <div className="relative">
               <IconFlask className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -167,7 +178,7 @@ export default function NewBooking() {
                 onChange={(e) => setForm({ ...form, lab_id: e.target.value })}
                 required
               >
-                <option value="">— Pilih laboratorium —</option>
+                <option value="">{t('chooseLabPlaceholder')}</option>
                 {labs.map((lab) => (
                   <option key={lab.id} value={lab.id}>
                     {lab.code} — {lab.name} ({lab.capacity} orang)
@@ -191,7 +202,7 @@ export default function NewBooking() {
                 value={form.kelas}
                 onChange={(e) => setForm({ ...form, kelas: e.target.value })}
                 maxLength={100}
-                required={!isGuru}
+                required={isSiswa}
               />
             </div>
 
@@ -219,7 +230,7 @@ export default function NewBooking() {
                 <div>
                   <p className="text-sm font-semibold text-slate-700">{selectedLab.name}</p>
                   <p className="text-xs text-slate-500">
-                    {selectedLab.location || 'Lokasi tidak tersedia'} · Kapasitas: {selectedLab.capacity} orang
+                    {selectedLab.location || t('unavailableLocation')} · {t('capacity')}: {selectedLab.capacity} {t('people')}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">
@@ -283,7 +294,7 @@ export default function NewBooking() {
           {checking && (
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
-              Mengecek ketersediaan...
+              {t('checking')}
             </div>
           )}
           {availability && !checking && (
@@ -297,15 +308,15 @@ export default function NewBooking() {
               {availability.available ? (
                 <span className="flex items-center gap-2">
                   <IconCheckCircle className="h-4 w-4" />
-                  Lab tersedia pada jadwal ini
+                  {t('available')}
                 </span>
               ) : (
                 <span className="flex items-center gap-2">
                   <IconX className="h-4 w-4" />
-                  Jadwal bentrok! Lab sudah dipesan pada waktu ini.
+                  {t('conflict')}
                   {availability.conflicts?.length > 0 && (
                     <span className="text-xs font-normal">
-                      ({availability.conflicts.length} borrowing aktif)
+                      ({availability.conflicts.length} {t('activeBookings')})
                     </span>
                   )}
                 </span>
@@ -346,7 +357,7 @@ export default function NewBooking() {
               </div>
               {selectedLab && form.participant_count && parseInt(form.participant_count) > selectedLab.capacity && (
                 <p className="mt-1 text-xs text-rose-500">
-                  Melebihi kapasitas lab ({selectedLab.capacity} orang)
+                  {t('exceedsCapacity')} ({selectedLab.capacity} {t('people')})
                 </p>
               )}
             </div>
@@ -377,7 +388,7 @@ export default function NewBooking() {
               className="btn-primary"
             >
               <IconPlus className="h-4 w-4" />
-              {submitting ? 'Mengirim...' : 'Ajukan Borrowing'}
+              {submitting ? t('sending') : t('submitBorrowing')}
             </button>
           </div>
         </form>
