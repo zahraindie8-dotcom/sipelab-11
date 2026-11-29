@@ -130,6 +130,20 @@ export default function NewBooking() {
       setError(t('invalidDate'))
       return
     }
+    const today = new Date()
+    const todayLocal = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    if (form.date < todayLocal) {
+      setError(t('datePast'))
+      return
+    }
+    if (form.end_time <= form.start_time) {
+      setError(t('invalidTime'))
+      return
+    }
+    if (selectedLab && Number(form.participant_count || 0) > Number(selectedLab.capacity)) {
+      setError(t('exceedsCapacity'))
+      return
+    }
     setSubmitting(true)
     try {
       const payload = { ...form }
@@ -200,13 +214,13 @@ export default function NewBooking() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="bk-kelas">
-                Kelas
+                {t('class')}
               </label>
               <input
                 id="bk-kelas"
                 type="text"
                 className="input"
-                placeholder="cth: XI RPL 2"
+                placeholder={language === 'en' ? 'e.g. Grade XI Software Engineering 2' : 'cth: XI RPL 2'}
                 value={form.kelas}
                 onChange={(e) => setForm({ ...form, kelas: e.target.value })}
                 maxLength={100}
@@ -216,13 +230,13 @@ export default function NewBooking() {
 
             <div>
               <label className="label" htmlFor="bk-jurusan">
-                Jurusan
+                {t('major')}
               </label>
               <input
                 id="bk-jurusan"
                 type="text"
                 className="input"
-                placeholder="cth: Rekayasa Perangkat Lunak"
+                placeholder={language === 'en' ? 'e.g. Software Engineering' : 'cth: Rekayasa Perangkat Lunak'}
                 value={form.jurusan}
                 onChange={(e) => setForm({ ...form, jurusan: e.target.value })}
                 maxLength={150}
@@ -253,7 +267,7 @@ export default function NewBooking() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="label" htmlFor="bk-date">
-                Tanggal
+                {t('date')}
               </label>
               <div className="relative">
                 <IconCalendar className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -261,7 +275,7 @@ export default function NewBooking() {
                     id="bk-date"
                     type="text"
                     className="input !pl-10"
-                    placeholder="DD/MM/YYYY"
+                    placeholder={language === 'en' ? 'DD/MM/YYYY' : 'TT/BB/TTTT'}
                     value={form.date_display ?? formatDateDisplay(form.date)}
                     onChange={(e) => handleDateChange(e.target.value)}
                     maxLength={10}
@@ -272,7 +286,7 @@ export default function NewBooking() {
             </div>
             <div>
               <label className="label" htmlFor="bk-start">
-                Jam Mulai
+                {t('startTime')}
               </label>
               <input
                 id="bk-start"
@@ -285,7 +299,7 @@ export default function NewBooking() {
             </div>
             <div>
               <label className="label" htmlFor="bk-end">
-                Jam Selesai
+                {t('endTime')}
               </label>
               <input
                 id="bk-end"
@@ -336,19 +350,19 @@ export default function NewBooking() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="bk-purpose">
-                Tujuan Penggunaan
+                {t('purpose')}
               </label>
               <input
                 id="bk-purpose"
                 className="input"
-                placeholder="cth: Praktikum jaringan komputer"
+                placeholder={language === 'en' ? 'e.g. Computer networking practice' : 'cth: Praktikum jaringan komputer'}
                 value={form.purpose}
                 onChange={(e) => setForm({ ...form, purpose: e.target.value })}
               />
             </div>
             <div>
               <label className="label" htmlFor="bk-participants">
-                Jumlah Peserta
+                {t('participants')}
               </label>
               <div className="relative">
                 <IconUsers className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -374,13 +388,13 @@ export default function NewBooking() {
           {/* Catatan */}
           <div>
             <label className="label" htmlFor="bk-notes">
-              Catatan / Keperluan
+              {t('notes')}
             </label>
             <textarea
               id="bk-notes"
               rows="3"
               className="input"
-              placeholder="cth: Praktikum pemrograman dasar, kelas X IPA 1..."
+              placeholder={language === 'en' ? 'e.g. Basic programming practice...' : 'cth: Praktikum pemrograman dasar, kelas X IPA 1...'}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
@@ -388,7 +402,7 @@ export default function NewBooking() {
 
           <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-5">
             <button type="button" onClick={() => navigate(-1)} className="btn-secondary">
-              Batal
+              {t('cancel')}
             </button>
             <button
               type="submit"
@@ -403,7 +417,7 @@ export default function NewBooking() {
       </div>
 
       <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-sky-700 sm:px-4 sm:py-3 sm:text-sm">
-        💡 <span className="font-semibold">Tips:</span> Sistem otomatis memeriksa bentrok jadwal di lab yang sama pada tanggal yang sama.
+        💡 <span className="font-semibold">{t('tips')}:</span> {t('autoCheck')}
       </div>
     </div>
   )
