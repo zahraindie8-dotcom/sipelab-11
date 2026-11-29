@@ -80,7 +80,7 @@ export default function NewBooking() {
   }
 
     const handleDateChange = (value) => {
-      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         const [year, month, day] = value.split('-').map(Number)
         const iso = new Date(year, month - 1, day)
         if (iso.getFullYear() === year && iso.getMonth() === month - 1 && iso.getDate() === day) {
@@ -88,7 +88,7 @@ export default function NewBooking() {
           return
         }
       }
-      const digits = value.replace(/\\D/g, '').slice(0, 8)
+      const digits = value.replace(/\D/g, '').slice(0, 8)
 
       let display = digits
       if (digits.length > 2) {
