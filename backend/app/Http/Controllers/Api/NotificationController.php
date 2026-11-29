@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
+use App\Support\ApiMessage;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
@@ -48,12 +49,12 @@ class NotificationController extends Controller
     public function markAsRead(Request $request, Notification $notification)
     {
         if ($notification->user_id !== $request->user()->id) {
-            return response()->json(['message' => 'Akses ditolak.'], 403);
+            return response()->json(['message' => ApiMessage::text($request, 'Akses ditolak.', 'Access denied.')], 403);
         }
 
         $notification->markAsRead();
 
-        return response()->json(['message' => 'Notifikasi ditandai sudah dibaca.']);
+        return response()->json(['message' => ApiMessage::text($request, 'Notifikasi ditandai sudah dibaca.', 'Notification marked as read.')]);
     }
 
     /**
@@ -65,6 +66,6 @@ class NotificationController extends Controller
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        return response()->json(['message' => 'Semua notifikasi ditandai sudah dibaca.']);
+        return response()->json(['message' => ApiMessage::text($request, 'Semua notifikasi ditandai sudah dibaca.', 'All notifications marked as read.')]);
     }
 }
