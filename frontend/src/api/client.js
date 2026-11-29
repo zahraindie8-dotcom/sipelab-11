@@ -23,6 +23,8 @@ const client = axios.create({
 
 // Lampirkan token Sanctum ke setiap request.
 client.interceptors.request.use((config) => {
+  const language = localStorage.getItem('sipelab-language') === 'en' ? 'en' : 'id'
+  config.headers['Accept-Language'] = language
   const token = getToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -47,7 +49,7 @@ client.interceptors.response.use(
 // Helper untuk mengambil pesan error dari response API.
 export function extractError(error) {
   const data = error?.response?.data
-  if (!data) return 'Terjadi kesalahan jaringan. Periksa koneksi Anda.'
+  if (!data) return localStorage.getItem('sipelab-language') === 'en' ? 'Network error. Please check your connection.' : 'Terjadi kesalahan jaringan. Periksa koneksi Anda.'
 
   if (typeof data.message === 'string') return data.message
 
@@ -58,7 +60,7 @@ export function extractError(error) {
       return data.errors[firstKey][0]
     }
   }
-  return 'Terjadi kesalahan. Silakan coba lagi.'
+  return localStorage.getItem('sipelab-language') === 'en' ? 'An error occurred. Please try again.' : 'Terjadi kesalahan. Silakan coba lagi.'
 }
 
 export default client
