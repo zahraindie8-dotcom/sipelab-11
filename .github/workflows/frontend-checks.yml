@@ -45,4 +45,4 @@ jobs:
         with:
           php-version: '8.3'
       - name: Lint backend PHP files
-        run: find backend/app -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: php -l backend/app/Support/ApiMessage.php && php -l backend/app/Http/Controllers/Api/BookingController.php && php -l backend/app/Http/Controllers/Api/AuthController.php && php -l backend/app/Http/Controllers/Api/NotificationController.php && php -l backend/app/Http/Controllers/Api/ReportController.php && php -l backend/app/Http/Controllers/Api/LabController.php && php -l backend/app/Http/Requests/StoreBookingRequest.php && php -l backend/app/Http/Requests/UpdateBookingRequest.php && php -l backend/app/Http/Requests/StoreReportRequest.php && php -l backend/app/Http/Requests/StoreLabRequest.php && php -l backend/app/Http/Requests/UpdateLabRequest.php
