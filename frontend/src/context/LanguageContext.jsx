@@ -47,6 +47,8 @@ const dictionaries = {
 
 const LanguageContext = createContext(null)
 
+const originalTextNodes = new WeakMap()
+
 const uiTranslations = {
 'Beranda':'Home','Tentang':'About','Fitur':'Features','Cara Kerja':'How It Works','Laboratorium':'Laboratories','Daftar':'Register','Masuk':'Sign In','Buat akun':'Create account',
 'Masuk ke sistem':'Sign in to the system','Selamat datang kembali':'Welcome back','Masuk ke SIPELAB-11':'Sign in to SIPELAB-11','Masuk ke akun Anda':'Sign in to your account','Belum punya akun?':'Don’t have an account?','Daftar sekarang':'Register now','Ingat saya':'Remember me','Lupa password?':'Forgot password?','Memproses...':'Processing...','Tampilkan password':'Show password','Sembunyikan password':'Hide password',
@@ -61,15 +63,14 @@ const uiTranslations = {
 function LanguageDomTranslator({ language }) {
   useEffect(() => {
     if (typeof document === 'undefined') return
-    const originals = new WeakMap()
     const translate = (root) => {
       if (!root || language !== 'en') return
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
       let node
       while ((node = walker.nextNode())) {
         if (!node.nodeValue.trim()) continue
-        if (!originals.has(node)) originals.set(node, node.nodeValue)
-        const original = originals.get(node), key = original.trim()
+        if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue)
+        const original = originalTextNodes.get(node), key = original.trim()
         if (uiTranslations[key]) node.nodeValue = original.replace(key, uiTranslations[key])
       }
       if (root.querySelectorAll) root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el => {
@@ -82,7 +83,17 @@ function LanguageDomTranslator({ language }) {
         })
       })
     }
-    translate(document.body)
+    if (language === 'id') {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      let node
+      while ((node = walker.nextNode())) if (originalTextNodes.has(node)) node.nodeValue = originalTextNodes.get(node)
+      document.querySelectorAll('[data-id-placeholder],[data-id-aria-label],[data-id-title]').forEach(el => {
+        ['placeholder','aria-label','title'].forEach(attr => {
+          const source = el.getAttribute('data-id-' + attr)
+          if (source) el.setAttribute(attr, source)
+        })
+      })
+    } else translate(document.body)
     const observer = new MutationObserver(records => records.forEach(record => {
       if (record.type === 'childList') record.addedNodes.forEach(node => { if (node.nodeType === Node.ELEMENT_NODE) translate(node) })
       if (record.type === 'characterData' && record.target.parentElement) translate(record.target.parentElement)
@@ -108,7 +119,14 @@ export function LanguageProvider({ children }) {
     changeLanguage,
     t: (key) => dictionaries[language][key] || dictionaries.id[key] || key
   }), [language])
-  return <LanguageContext.Provider value={value}>{children}<LanguageDomTranslator language={language} /></LanguageContext.Provider>
+  return <LanguageContext.Provider value={value}>
+    {children}
+    <LanguageDomTranslator language={language} />
+    <div className="fixed bottom-4 right-4 z-[100] flex items-center gap-1 rounded-xl border border-slate-300 bg-white p-1 text-xs font-bold text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-white" aria-label="Language">
+      <button type="button" onClick={() => changeLanguage('id')} aria-pressed={language === 'id'} className={language === 'id' ? 'rounded-lg bg-slate-800 px-3 py-2 text-white dark:bg-white dark:text-slate-900' : 'rounded-lg px-3 py-2'}>ID</button>
+      <button type="button" onClick={() => changeLanguage('en')} aria-pressed={language === 'en'} className={language === 'en' ? 'rounded-lg bg-slate-800 px-3 py-2 text-white dark:bg-white dark:text-slate-900' : 'rounded-lg px-3 py-2'}>EN</button>
+    </div>
+  </LanguageContext.Provider>
 }
 
 export function useLanguage() {
