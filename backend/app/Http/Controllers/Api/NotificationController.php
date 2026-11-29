@@ -15,9 +15,42 @@ class NotificationController extends Controller
     public function index(Request $request)
     {
         $notifications = Notification::where('user_id', $request->user()->id)
-            ->with('booking:id,lab_id,status')
+            ->with(['booking:id,lab_id,user_id,status,date,start_time,end_time,rejection_reason', 'booking.lab:id,name', 'booking.user:id,name'])
             ->orderBy('created_at', 'desc')
             ->paginate($request->integer('per_page', 15));
+
+        if ($request->getPreferredLanguage(['en', 'id']) === 'en') {
+            $notifications->getCollection()->transform(function (Notification $notification) {
+                $booking = $notification->booking;
+                $labName = $booking?->lab?->name ?? 'laboratory';
+                $date = $booking?->date ? substr((string) $booking->date, 0, 10) : '';
+                $start = $booking?->start_time ? substr((string) $booking->start_time, 0, 5) : '';
+                $end = $booking?->end_time ? substr((string) $booking->end_time, 0, 5) : '';
+                $slot = trim($date.' ('.$start.'-'.$end.')');
+
+                [$notification->title, $notification->message] = match ($notification->type) {
+                    Notification::TYPE_BOOKING_CREATED => [
+                        'New Booking Request',
+                        'A booking for '.$labName.' by '.($booking?->user?->name ?? 'a user').' on '.$slot.' is awaiting approval.',
+                    ],
+                    Notification::TYPE_BOOKING_APPROVED => [
+                        'Booking Approved',
+                        'Your booking for '.$labName.' on '.$slot.' has been approved.',
+                    ],
+                    Notification::TYPE_BOOKING_REJECTED => [
+                        'Booking Rejected',
+                        'Your booking for '.$labName.' on '.$slot.' was rejected.'.($booking?->rejection_reason ? ' Reason: '.$booking->rejection_reason : ''),
+                    ],
+                    Notification::TYPE_BOOKING_CANCELLED => [
+                        'Booking Cancelled',
+                        'The booking for '.$labName.' on '.$date.' was cancelled.',
+                    ],
+                    default => [$notification->title, $notification->message],
+                };
+
+                return $notification;
+            });
+        }
 
         return response()->json([
             'data' => $notifications->items(),
