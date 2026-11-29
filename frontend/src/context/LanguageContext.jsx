@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
 const dictionaries = {
   id: {
-    dashboard:'Dasbor', borrowingLab:'Ajukan Peminjaman Lab', allBorrowing:'Semua Peminjaman',
-    myBorrowing:'Peminjaman Saya', calendar:'Kalender', approvals:'Persetujuan',
-    manageLabs:'Kelola Laboratorium', labs:'Daftar Laboratorium', reports:'Laporan',
+    dashboard:'Dashboard', borrowingLab:'Borrowing Lab', allBorrowing:'Semua Booking',
+    myBorrowing:'Booking Saya', calendar:'Kalender', approvals:'Persetujuan',
+    manageLabs:'Kelola Lab', labs:'Daftar Lab', reports:'Laporan',
     analytics:'Statistik', users:'Kelola Pengguna', auditLogs:'Riwayat Aktivitas',
     systemStatus:'Status Sistem', ipManagement:'Pengelolaan IP', logout:'Keluar',
     closeMenu:'Tutup menu', openMenu:'Buka menu', schoolLab:'Manajemen Penggunaan Laboratorium Sekolah',
@@ -61,7 +61,7 @@ const uiTranslations = {
 
 function LanguageDomTranslator({ language }) {
   useEffect(() => {
-    if (typeof document === 'undefined' || import.meta.env.MODE === 'test') return
+    if (typeof document === 'undefined' || import.meta.env.MODE === 'test' || import.meta.env.VITEST) return
     const translate = (root) => {
       if (!root || language !== 'en') return
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
