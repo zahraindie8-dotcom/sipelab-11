@@ -107,7 +107,7 @@ describe('Reports — pesan error validasi modal upload tampil ke pengguna', () 
     renderReports()
     await openUploadModal()
 
-    fireEvent.change(screen.getByLabelText('Booking (disetujui)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Borrowing (selesai)'), { target: { value: '10' } })
     attachPhoto()
     await submitUpload()
 
@@ -121,7 +121,7 @@ describe('Reports — pesan error validasi modal upload tampil ke pengguna', () 
     renderReports()
     await openUploadModal()
 
-    fireEvent.change(screen.getByLabelText('Booking (disetujui)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Borrowing (selesai)'), { target: { value: '10' } })
     attachPhoto()
     await submitUpload()
 
