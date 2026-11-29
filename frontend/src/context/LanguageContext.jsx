@@ -47,6 +47,52 @@ const dictionaries = {
 
 const LanguageContext = createContext(null)
 
+const uiTranslations = {
+'Beranda':'Home','Tentang':'About','Fitur':'Features','Cara Kerja':'How It Works','Laboratorium':'Laboratories','Daftar':'Register','Masuk':'Sign In','Buat akun':'Create account',
+'Masuk ke sistem':'Sign in to the system','Selamat datang kembali':'Welcome back','Masuk ke SIPELAB-11':'Sign in to SIPELAB-11','Masuk ke akun Anda':'Sign in to your account','Belum punya akun?':'Don’t have an account?','Daftar sekarang':'Register now','Ingat saya':'Remember me','Lupa password?':'Forgot password?','Memproses...':'Processing...','Tampilkan password':'Show password','Sembunyikan password':'Hide password',
+'Pengajuan Peminjaman':'Borrowing Request','Riwayat Peminjaman Lab Anda':'Your Lab Borrowing History','Semua Peminjaman':'All Borrowings','Peminjaman Saya':'My Borrowings','Kalender Peminjaman':'Borrowing Calendar','Semua Lab':'All Laboratories',
+'Menunggu':'Pending','Disetujui':'Approved','Ditolak':'Rejected','Dibatalkan':'Cancelled','Selesai':'Completed','Daftar Lab':'Laboratories','Tambah Lab':'Add Laboratory','Tambah Lab Baru':'Add New Laboratory','Nama Lab':'Laboratory Name','Cari':'Search','Cari...':'Search...','Tidak ada data':'No data available','Belum ada data':'No data yet',
+'Laporan Penggunaan Lab':'Laboratory Usage Reports','Cetak Laporan':'Print Report','Unggah Laporan':'Upload Report','Total Laporan':'Total Reports','Laporan terunggah':'Uploaded Reports','Statistik':'Analytics','Persetujuan':'Approvals','Kelola User':'Manage Users','Riwayat Aktivitas':'Activity Log','Status Sistem':'System Status','Notifikasi':'Notifications','Keluar':'Log out','Simpan':'Save','Batal':'Cancel','Hapus':'Delete','Edit':'Edit','Detail':'Details','Aksi':'Actions','Status':'Status',
+'Tanggal':'Date','Jam Mulai':'Start Time','Jam Selesai':'End Time','Tujuan Penggunaan':'Purpose','Jumlah Peserta':'Number of Participants','Catatan / Keperluan':'Notes / Requirements','Pilih Laboratorium':'Choose Laboratory','Dashboard Guru':'Teacher Dashboard','Dashboard Siswa':'Student Dashboard','Dashboard Admin':'Admin Dashboard',
+'Pantau antrian persetujuan & jadwal penggunaan lab':'Monitor approval queue and laboratory schedules','Perlu persetujuan Anda':'Awaiting your approval','Jadwal terkonfirmasi':'Confirmed schedules','Semua status':'All statuses','Tolak Peminjaman':'Reject Borrowing','Alasan Penolakan':'Rejection Reason','Belum ada data penggunaan.':'No usage data yet.','oleh':'by',
+'Email':'Email','Password':'Password','Nama Lengkap':'Full Name','Konfirmasi Password':'Confirm Password','Daftar Akun':'Create Account','Lupa Password':'Forgot Password','Kirim':'Submit','Kembali':'Back','Verifikasi Email':'Verify Email','Kirim Ulang':'Resend','Semua':'All','Filter':'Filter','Ekspor':'Export','Unduh':'Download','Kapasitas':'Capacity','orang':'people'
+}
+
+function LanguageDomTranslator({ language }) {
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const originals = new WeakMap()
+    const translate = (root) => {
+      if (!root || language !== 'en') return
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      let node
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue.trim()) continue
+        if (!originals.has(node)) originals.set(node, node.nodeValue)
+        const original = originals.get(node), key = original.trim()
+        if (uiTranslations[key]) node.nodeValue = original.replace(key, uiTranslations[key])
+      }
+      if (root.querySelectorAll) root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el => {
+        ['placeholder','aria-label','title'].forEach(attr => {
+          const value = el.getAttribute(attr)
+          if (!value) return
+          if (!el.hasAttribute('data-id-' + attr)) el.setAttribute('data-id-' + attr, value)
+          const source = el.getAttribute('data-id-' + attr)
+          if (uiTranslations[source]) el.setAttribute(attr, uiTranslations[source])
+        })
+      })
+    }
+    translate(document.body)
+    const observer = new MutationObserver(records => records.forEach(record => {
+      if (record.type === 'childList') record.addedNodes.forEach(node => { if (node.nodeType === Node.ELEMENT_NODE) translate(node) })
+      if (record.type === 'characterData' && record.target.parentElement) translate(record.target.parentElement)
+    }))
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [language])
+  return null
+}
+
 export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
     try { return localStorage.getItem('sipelab-language') === 'en' ? 'en' : 'id' }
@@ -62,7 +108,7 @@ export function LanguageProvider({ children }) {
     changeLanguage,
     t: (key) => dictionaries[language][key] || dictionaries.id[key] || key
   }), [language])
-  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
+  return <LanguageContext.Provider value={value}>{children}<LanguageDomTranslator language={language} /></LanguageContext.Provider>
 }
 
 export function useLanguage() {
