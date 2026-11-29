@@ -20,7 +20,7 @@ const dictionaries = {
     activeBookings:'peminjaman aktif', unavailableLocation:'Lokasi tidak tersedia',
     capacity:'Kapasitas', people:'orang', exceedsCapacity:'Melebihi kapasitas laboratorium',
     tips:'Tips', autoCheck:'Sistem otomatis memeriksa bentrok jadwal pada laboratorium dan tanggal yang sama.',
-    datePast:'Tanggal tidak boleh di masa lalu.'
+    datePast:'Tanggal tidak boleh di masa lalu.', invalidTime:'Jam selesai harus setelah jam mulai.'
   },
   en: {
     dashboard:'Dashboard', borrowingLab:'Borrow a Lab', allBorrowing:'All Borrowings',
@@ -41,7 +41,7 @@ const dictionaries = {
     activeBookings:'active borrowings', unavailableLocation:'Location unavailable',
     capacity:'Capacity', people:'people', exceedsCapacity:'Exceeds laboratory capacity',
     tips:'Tips', autoCheck:'The system automatically checks for schedule conflicts in the same laboratory and date.',
-    datePast:'The date cannot be in the past.'
+    datePast:'The date cannot be in the past.', invalidTime:'End time must be later than start time.'
   }
 }
 
@@ -208,6 +208,17 @@ Object.assign(uiTranslations, {
   'Kembali ke Login':'Back to Sign In','Kembali ke Masuk':'Back to Sign In',
   'Halaman tidak ditemukan':'Page not found','Halaman yang Anda cari tidak tersedia.':'The page you are looking for is unavailable.',
   'Kembali ke Dashboard':'Back to Dashboard','Kembali ke Beranda':'Back to Home',
+})
+
+
+Object.assign(uiTranslations, {
+  'cth: XI RPL 2':'e.g. Grade XI Software Engineering 2',
+  'cth: Rekayasa Perangkat Lunak':'e.g. Software Engineering',
+  'DD/MM/YYYY':'DD/MM/YYYY',
+  'cth: Praktikum jaringan komputer':'e.g. Computer networking practice',
+  'cth: Praktikum pemrograman dasar, kelas X IPA 1...':'e.g. Basic programming practice...',
+  'Sistem otomatis memeriksa bentrok jadwal di lab yang sama pada tanggal yang sama.':'The system automatically checks for schedule conflicts in the same laboratory and date.',
+  'Jam selesai harus setelah jam mulai.':'End time must be later than start time.',
 })
 
 function LanguageDomTranslator({ language }) {
