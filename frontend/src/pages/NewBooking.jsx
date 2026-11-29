@@ -189,7 +189,7 @@ export default function NewBooking() {
                 <option value="">{t('chooseLabPlaceholder')}</option>
                 {labs.map((lab) => (
                   <option key={lab.id} value={lab.id}>
-                    {lab.code} — {lab.name} ({lab.capacity} orang)
+                    {lab.code} — {lab.name} ({lab.capacity} {t('people')})
                   </option>
                 ))}
               </select>
@@ -226,7 +226,7 @@ export default function NewBooking() {
                 value={form.jurusan}
                 onChange={(e) => setForm({ ...form, jurusan: e.target.value })}
                 maxLength={150}
-                required={!isGuru}
+                required={isSiswa}
               />
             </div>
           </div>
@@ -358,7 +358,7 @@ export default function NewBooking() {
                   min="1"
                   max={selectedLab?.capacity || 500}
                   className="input !pl-10"
-                  placeholder={selectedLab ? `Maks. ${selectedLab.capacity}` : 'Jumlah peserta'}
+                  placeholder={selectedLab ? `${t('capacity')} ${selectedLab.capacity}` : t('participants')}
                   value={form.participant_count}
                   onChange={(e) => setForm({ ...form, participant_count: e.target.value })}
                 />
