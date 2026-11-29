@@ -10,6 +10,7 @@ use App\Mail\BookingNotification;
 use App\Models\Booking;
 use App\Models\Lab;
 use App\Models\Notification;
+use App\Support\ApiMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -89,7 +90,7 @@ class BookingController extends Controller
         // Cek kapasitas — jumlah peserta tidak boleh melebihi kapasitas lab
         if (($validated['participant_count'] ?? 0) > $lab->capacity) {
             return response()->json([
-                'message' => "Jumlah peserta ({$validated['participant_count']}) melebihi kapasitas lab ({$lab->capacity}).",
+                'message' => ApiMessage::text($request, "Jumlah peserta ({$validated['participant_count']}) melebihi kapasitas lab ({$lab->capacity}).", "The number of participants ({$validated['participant_count']}) exceeds laboratory capacity ({$lab->capacity})."),
             ], 422);
         }
         // Gunakan database lock untuk mencegah race condition double booking
@@ -104,7 +105,7 @@ class BookingController extends Controller
                 ->exists();
             if ($conflict) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'schedule' => 'Jadwal bentrok: lab sudah dipesan pada tanggal dan jam tersebut.',
+                    'schedule' => ApiMessage::text($request, 'Jadwal bentrok: lab sudah dipesan pada tanggal dan jam tersebut.', 'Schedule conflict: the laboratory is already booked for the selected date and time.'),
                 ]);
             }
             return Booking::create([
@@ -147,7 +148,7 @@ class BookingController extends Controller
 
         if (! $booking->isEditable()) {
             return response()->json([
-                'message' => 'Booking yang sudah disetujui/ditolak/dibatalkan tidak dapat diubah.',
+                'message' => ApiMessage::text($request, 'Booking yang sudah disetujui/ditolak/dibatalkan tidak dapat diubah.', 'Bookings that are approved, rejected, or cancelled cannot be edited.'),
             ], 422);
         }
 
@@ -182,7 +183,7 @@ class BookingController extends Controller
 
         if ($conflict) {
             return response()->json([
-                'message' => 'Jadwal bentrok: lab sudah dipesan pada tanggal dan jam tersebut.',
+                'message' => ApiMessage::text($request, 'Jadwal bentrok: lab sudah dipesan pada tanggal dan jam tersebut.', 'Schedule conflict: the laboratory is already booked for the selected date and time.'),
             ], 422);
         }
 
@@ -201,14 +202,14 @@ class BookingController extends Controller
         // Hanya pemilik booking atau admin yang boleh menghapus.
         if (! $request->user()->isAdmin() && $request->user()->id !== $booking->user_id) {
             return response()->json([
-                'message' => 'Anda tidak memiliki akses ke booking ini.',
+                'message' => ApiMessage::text($request, 'Anda tidak memiliki akses ke booking ini.', 'You do not have access to this booking.'),
             ], 403);
         }
 
         $booking->delete();
 
         return response()->json([
-            'message' => 'Booking berhasil dihapus.',
+            'message' => ApiMessage::text($request, 'Booking berhasil dihapus.', 'Booking deleted successfully.'),
         ]);
     }
 
@@ -219,7 +220,7 @@ class BookingController extends Controller
     {
         if ($booking->status !== Booking::STATUS_PENDING) {
             return response()->json([
-                'message' => 'Hanya booking berstatus menunggu yang dapat diproses.',
+                'message' => ApiMessage::text($request, 'Hanya booking berstatus menunggu yang dapat diproses.', 'Only pending bookings can be processed.'),
             ], 422);
         }
 
@@ -243,7 +244,7 @@ class BookingController extends Controller
 
         if ($conflict) {
             return response()->json([
-                'message' => 'Gagal menyetujui: jadwal ini bentrok dengan booking lain yang sudah disetujui.',
+                'message' => ApiMessage::text($request, 'Gagal menyetujui: jadwal ini bentrok dengan booking lain yang sudah disetujui.', 'Approval failed: this schedule conflicts with another approved booking.'),
             ], 422);
         }
 
@@ -266,7 +267,7 @@ class BookingController extends Controller
         $this->sendBookingEmail($booking, 'approved', "Booking telah disetujui oleh {$request->user()->name}.");
 
         return response()->json([
-            'message' => 'Booking disetujui.',
+            'message' => ApiMessage::text($request, 'Booking disetujui.', 'Booking approved.'),
             'data' => new BookingResource($booking->fresh(['user', 'lab', 'approver', 'report'])),
         ]);
     }
@@ -282,7 +283,7 @@ class BookingController extends Controller
 
         if ($booking->status !== Booking::STATUS_PENDING) {
             return response()->json([
-                'message' => 'Hanya booking berstatus menunggu yang dapat diproses.',
+                'message' => ApiMessage::text($request, 'Hanya booking berstatus menunggu yang dapat diproses.', 'Only pending bookings can be processed.'),
             ], 422);
         }
 
@@ -305,7 +306,7 @@ class BookingController extends Controller
         $this->sendBookingEmail($booking, 'rejected', $validated['reason']);
 
         return response()->json([
-            'message' => 'Booking ditolak.',
+            'message' => ApiMessage::text($request, 'Booking ditolak.', 'Booking rejected.'),
             'data' => new BookingResource($booking->fresh(['user', 'lab', 'approver', 'report'])),
         ]);
     }
@@ -319,13 +320,13 @@ class BookingController extends Controller
         // Cek hak akses: pemilik atau admin
         if (! $request->user()->isAdmin() && $request->user()->id !== $booking->user_id) {
             return response()->json([
-                'message' => 'Anda tidak memiliki akses ke booking ini.',
+                'message' => ApiMessage::text($request, 'Anda tidak memiliki akses ke booking ini.', 'You do not have access to this booking.'),
             ], 403);
         }
 
         if (! $booking->isCancellable()) {
             return response()->json([
-                'message' => 'Booking hanya bisa dibatalkan jika masih berstatus menunggu.',
+                'message' => ApiMessage::text($request, 'Booking hanya bisa dibatalkan jika masih berstatus menunggu.', 'A booking can only be cancelled while it is pending.'),
             ], 422);
         }
 
@@ -346,7 +347,7 @@ class BookingController extends Controller
         $this->sendBookingEmail($booking, 'cancelled');
 
         return response()->json([
-            'message' => 'Booking berhasil dibatalkan.',
+            'message' => ApiMessage::text($request, 'Booking berhasil dibatalkan.', 'Booking cancelled successfully.'),
             'data' => new BookingResource($booking->fresh(['user', 'lab', 'approver', 'report'])),
         ]);
     }
@@ -393,7 +394,7 @@ class BookingController extends Controller
         $user = $request->user();
 
         if ($user->role === 'siswa' && $user->id !== $booking->user_id) {
-            abort(403, 'Anda tidak memiliki akses ke booking ini.');
+            abort(403, ApiMessage::text($request, 'Anda tidak memiliki akses ke booking ini.', 'You do not have access to this booking.'));
         }
     }
 }
