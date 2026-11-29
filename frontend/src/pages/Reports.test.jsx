@@ -90,6 +90,7 @@ describe('Reports — pesan error validasi modal upload tampil ke pengguna', () 
     await openUploadModal()
 
     fireEvent.change(screen.getByLabelText('Borrowing (selesai)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Deskripsi Aktivitas'), { target: { value: 'Praktikum jaringan komputer' } })
     await submitUpload()
 
     expect(screen.getByText('Minimal 1 file Before wajib diunggah.')).toBeInTheDocument()
