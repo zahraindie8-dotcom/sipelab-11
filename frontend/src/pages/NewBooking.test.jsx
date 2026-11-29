@@ -42,7 +42,7 @@ function renderNewBooking() {
 // sehingga update state tidak memunculkan warning React.
 async function submitForm() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: /Ajukan Booking/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ajukan (?:Peminjaman|Booking)/ }))
   })
 }
 
@@ -138,6 +138,6 @@ describe('NewBooking — pesan error validasi ditampilkan ke pengguna', () => {
 
     expect(await screen.findByTestId('bookings-page')).toBeInTheDocument()
     expect(screen.getByTestId('bookings-page').dataset.highlight).toBe('42')
-    expect(screen.getByText('Booking berhasil dibuat. Menunggu persetujuan.')).toBeInTheDocument()
+    expect(screen.getByText('Pengajuan peminjaman berhasil dikirim dan sedang menunggu persetujuan guru/admin.')).toBeInTheDocument()
   })
 })
