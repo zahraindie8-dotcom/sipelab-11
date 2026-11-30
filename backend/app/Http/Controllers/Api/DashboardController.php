@@ -24,16 +24,17 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $period = in_array($request->query('period'), ['30d', '3m', '6m', '1y', 'all'], true)
+        $isGuru = $user->role === 'guru';
+        $period = $isGuru && in_array($request->query('period'), ['30d', '3m', '6m', '1y', 'all'], true)
             ? $request->query('period')
-            : '6m';
-        $rangeStart = match ($period) {
+            : ($isGuru ? '6m' : 'all');
+        $rangeStart = $isGuru ? match ($period) {
             '30d' => now()->subDays(29)->startOfDay(),
             '3m' => now()->startOfMonth()->subMonths(2),
             '6m' => now()->startOfMonth()->subMonths(5),
             '1y' => now()->startOfMonth()->subMonths(11),
             default => null,
-        };
+        } : null;
 
         // Basis query booking sesuai peran: siswa hanya melihat booking miliknya.
         $bookingQuery = Booking::query()
@@ -58,7 +59,11 @@ class DashboardController extends Controller
 
 $labUsage = Lab::withCount([
             'bookings as approved_count' => fn ($q) =>
-                $q->whereIn('status', [Booking::STATUS_APPROVED, Booking::STATUS_COMPLETED])
+                $q->when(
+                    $isGuru,
+                    fn ($q) => $q->whereIn('status', [Booking::STATUS_APPROVED, Booking::STATUS_COMPLETED]),
+                    fn ($q) => $q->where('status', Booking::STATUS_APPROVED)
+                )
                     ->when($rangeStart, fn ($q) => $q->where('created_at', '>=', $rangeStart))
                     ->when(! $user->canApprove(), fn ($q) => $q->where('user_id', $user->id)),
         ])->orderByDesc('approved_count')->get()->map(fn ($lab) => [
