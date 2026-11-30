@@ -85,12 +85,19 @@ class RoleAccessTest extends TestCase
         $this->createBooking($this->siswa);
         $this->createBooking($this->siswaLain);
 
-        foreach ([$this->admin, $this->guru] as $user) {
-            $this->actingAs($user, 'sanctum')->getJson('/api/dashboard')
-                ->assertOk()
-                ->assertJsonPath('stats.total_bookings', 2)
-                ->assertJsonCount(2, 'pending_approvals');
-        }
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.total_bookings', 2)
+            ->assertJsonCount(2, 'pending_approvals');
+
+        $this->actingAs($this->guru, 'sanctum')->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.total_bookings', 2)
+            ->assertJsonCount(0, 'pending_approvals')
+            ->assertJsonPath('stats.by_role.siswa', 2)
+            ->assertJsonPath('stats.by_role.guru', 0)
+            ->assertJsonPath('period', '6m')
+            ->assertJsonCount(6, 'trend');
     }
 
     public function test_dashboard_siswa_hanya_menampilkan_booking_disetujui_yang_akan_datang(): void
