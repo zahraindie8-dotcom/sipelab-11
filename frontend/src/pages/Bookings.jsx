@@ -9,7 +9,7 @@ import Modal from '../components/Modal'
 import BookingDetail from '../components/BookingDetail'
 import EmptyState from '../components/EmptyState'
 import DateRangeFilter from '../components/DateRangeFilter'
-import { IconCalendar, IconCheckCircle, IconDownload, IconPlus, IconSearch, IconTrash, IconX } from '../components/icons'
+import { IconCalendar, IconCheckCircle, IconDownload, IconEye, IconPlus, IconSearch, IconTrash, IconX } from '../components/icons'
 
 const statusFilters = [
   { value: '', label: 'Semua' },
@@ -25,6 +25,8 @@ export default function Bookings() {
   const { toast } = useToast()
   const location = useLocation()
   const isApprover = user?.can_approve
+  const isGuru = user?.role === 'guru'
+  const isAdmin = user?.role === 'admin'
 
   const [bookings, setBookings] = useState([])
   const [meta, setMeta] = useState(null)
@@ -110,8 +112,10 @@ export default function Bookings() {
       await fn()
       toast(successMsg)
       fetchBookings()
+      return true
     } catch (err) {
       toast(extractError(err), 'error')
+      return false
     } finally {
       setProcessing(false)
       setRejectTarget(null)
@@ -120,6 +124,11 @@ export default function Bookings() {
 
   const approve = (b) =>
     act(() => client.post(`/bookings/${b.id}/approve`), `Borrowing ${b.lab_name} disetujui.`, b.id)
+
+  const approveFromDetail = async (b) => {
+    const succeeded = await approve(b)
+    if (succeeded) setDetailTarget(null)
+  }
 
   const submitReject = (e) => {
     e.preventDefault()
@@ -308,7 +317,7 @@ export default function Bookings() {
                       </td>
                       <td className="table-cell">
                         <div className="flex items-center justify-end gap-1.5">
-                          {isApprover && b.status === 'pending' && (
+                          {isAdmin && isApprover && b.status === 'pending' && (
                             <>
                               <button
                                 onClick={() => approve(b)}
@@ -330,6 +339,16 @@ export default function Bookings() {
                                 <IconX className="h-4 w-4" />
                               </button>
                             </>
+                          )}
+                          {!isAdmin && (
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setDetailTarget(b) }}
+                              className="rounded-lg bg-brand-50 p-2 text-brand-600 transition hover:bg-brand-100"
+                              title="Lihat detail borrowing"
+                              aria-label={`Lihat detail borrowing ${b.lab_name}`}
+                            >
+                              <IconEye className="h-4 w-4" />
+                            </button>
                           )}
                           {(user?.id === b.user?.id || user?.role === 'admin') &&
                             b.status === 'pending' && (
@@ -377,7 +396,7 @@ export default function Bookings() {
                       )}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
-                      {isApprover && b.status === 'pending' && (
+                      {isAdmin && isApprover && b.status === 'pending' && (
                         <>
                           <button
                             onClick={(e) => { e.stopPropagation(); approve(b) }}
@@ -400,6 +419,16 @@ export default function Bookings() {
                             <IconX className="h-4 w-4" />
                           </button>
                         </>
+                      )}
+                      {!isAdmin && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setDetailTarget(b) }}
+                          className="rounded-lg bg-brand-50 p-2 text-brand-600 transition hover:bg-brand-100"
+                          title="Lihat detail borrowing"
+                          aria-label={`Lihat detail borrowing ${b.lab_name}`}
+                        >
+                          <IconEye className="h-4 w-4" />
+                        </button>
                       )}
                       {(user?.id === b.user?.id || user?.role === 'admin') &&
                         b.status === 'pending' && (
@@ -424,7 +453,37 @@ export default function Bookings() {
 
       {/* Modal detail booking */}
       <Modal open={!!detailTarget} onClose={() => setDetailTarget(null)} title="Detail Borrowing">
-        {detailTarget && <BookingDetail booking={detailTarget} />}
+        {detailTarget && (
+          <>
+            <BookingDetail booking={detailTarget} />
+            {isGuru && detailTarget.status === 'pending' && (
+              <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReason('')
+                    setRejectTarget(detailTarget)
+                    setDetailTarget(null)
+                  }}
+                  disabled={processing}
+                  className="btn-danger"
+                >
+                  <IconX className="h-4 w-4" />
+                  Tolak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => approveFromDetail(detailTarget)}
+                  disabled={processing}
+                  className="btn-success"
+                >
+                  <IconCheckCircle className="h-4 w-4" />
+                  {processing ? 'Memproses...' : 'Setujui'}
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </Modal>
 
       {/* Modal alasan penolakan */}
