@@ -52,7 +52,24 @@ class BookingController extends Controller
             ->when($request->query('user_id') && $request->user()->canApprove(), function ($q, $userId) {
                 $q->where('user_id', $userId);
             })
-            ->latest();
+            ;
+
+        // Khusus akun Guru: kelompokkan berdasarkan status, lalu urutkan jadwal terdekat.
+        // Admin dan Siswa tetap memakai urutan terbaru seperti sebelumnya.
+        if ($request->user()->role === 'guru') {
+            $query->orderByRaw("CASE status
+                WHEN 'pending' THEN 0
+                WHEN 'approved' THEN 1
+                WHEN 'completed' THEN 2
+                WHEN 'rejected' THEN 3
+                WHEN 'cancelled' THEN 4
+                ELSE 5 END")
+                ->orderBy('date')
+                ->orderBy('start_time')
+                ->orderBy('id');
+        } else {
+            $query->latest();
+        }
 
         return BookingResource::collection(
             $query->paginate($request->integer('per_page', 10))
