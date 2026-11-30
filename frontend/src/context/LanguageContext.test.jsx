@@ -39,7 +39,7 @@ describe('LanguageContext', () => {
   it('switches the dictionary to English when EN is selected', () => {
     renderLanguageProbe()
 
-    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'EN' })[0])
 
     expect(screen.getByTestId('language')).toHaveTextContent('en')
     expect(screen.getByTestId('date-label')).toHaveTextContent('Date')
