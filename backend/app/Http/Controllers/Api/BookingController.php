@@ -159,7 +159,7 @@ class BookingController extends Controller
         $lab = Lab::findOrFail($labId);
         if (! $lab->isAvailable()) {
             return response()->json([
-                'message' => 'Lab tidak tersedia untuk dibooking (status: '.$lab->status_label.').',
+                'message' => ApiMessage::text($request, 'Lab tidak tersedia untuk dibooking (status: '.$lab->status_label.').', 'Laboratory is unavailable for booking (status: '.$lab->status_label.').'),
             ], 422);
         }
 
@@ -167,7 +167,7 @@ class BookingController extends Controller
         $participantCount = $data['participant_count'] ?? $booking->participant_count;
         if ($participantCount > $lab->capacity) {
             return response()->json([
-                'message' => "Jumlah peserta ({$participantCount}) melebihi kapasitas lab ({$lab->capacity}).",
+                'message' => ApiMessage::text($request, "Jumlah peserta ({$participantCount}) melebihi kapasitas lab ({$lab->capacity}).", "The number of participants ({$participantCount}) exceeds laboratory capacity ({$lab->capacity})."),
             ], 422);
         }
 
@@ -227,7 +227,7 @@ class BookingController extends Controller
         // Cek apakah lab masih aktif
         if (! $booking->lab->isAvailable()) {
             return response()->json([
-                'message' => 'Lab tidak tersedia (status: '.$booking->lab->status_label.').',
+                'message' => ApiMessage::text($request, 'Lab tidak tersedia (status: '.$booking->lab->status_label.').', 'Laboratory is unavailable (status: '.$booking->lab->status_label.').'),
             ], 422);
         }
 
