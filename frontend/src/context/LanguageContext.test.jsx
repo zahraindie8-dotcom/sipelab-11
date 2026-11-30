@@ -48,7 +48,7 @@ describe('LanguageContext', () => {
 
   it('persists the selected language after the provider is mounted again', () => {
     const first = renderLanguageProbe()
-    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'EN' })[0])
     first.unmount()
 
     renderLanguageProbe()
