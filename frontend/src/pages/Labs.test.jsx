@@ -61,7 +61,6 @@ describe('Labs — pesan error validasi form tampil ke pengguna', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tambah Lab' }))
     fireEvent.change(screen.getByLabelText('Nama Lab'), { target: { value: LONG_NAME } })
-    fireEvent.change(screen.getByLabelText('Kode Lab'), { target: { value: 'KOM-99' } })
     fireEvent.change(screen.getByLabelText('Kapasitas'), { target: { value: '30' } })
     await submitModal('Simpan')
 
@@ -99,7 +98,6 @@ describe('Labs — pesan error validasi form tampil ke pengguna', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tambah Lab' }))
     fireEvent.change(screen.getByLabelText('Nama Lab'), { target: { value: 'Lab Baru' } })
-    fireEvent.change(screen.getByLabelText('Kode Lab'), { target: { value: 'KOM-99' } })
     fireEvent.change(screen.getByLabelText('Kapasitas'), { target: { value: '30' } })
     await submitModal('Simpan')
 

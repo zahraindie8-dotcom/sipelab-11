@@ -327,4 +327,60 @@ class RoleAccessTest extends TestCase
 
         $this->assertDatabaseMissing('reports', ['id' => $laporanLain->id]);
     }
+
+    public function test_alur_siswa_mengajukan_guru_menyetujui_dan_admin_memantau_booking(): void
+    {
+        // Siswa mengajukan penggunaan lab; status awal wajib pending.
+        $created = $this->actingAs($this->siswa, 'sanctum')
+            ->postJson('/api/bookings', [
+                'lab_id' => $this->lab->id,
+                'kelas' => 'XII RPL 1',
+                'jurusan' => 'RPL',
+                'date' => now()->addDay()->toDateString(),
+                'start_time' => '13:00',
+                'end_time' => '15:00',
+                'purpose' => 'Praktikum pengujian alur persetujuan',
+                'participant_count' => 20,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', Booking::STATUS_PENDING);
+
+        $bookingId = $created->json('data.id');
+
+        // Guru melihat antrean, lalu menyetujui pengajuan siswa.
+        $this->actingAs($this->guru, 'sanctum')
+            ->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('stats.pending', 1)
+            ->assertJsonCount(1, 'pending_approvals');
+
+        $this->actingAs($this->guru, 'sanctum')
+            ->postJson("/api/bookings/{$bookingId}/approve")
+            ->assertOk();
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $bookingId,
+            'user_id' => $this->siswa->id,
+            'status' => Booking::STATUS_APPROVED,
+        ]);
+
+        // Siswa melihat status terbaru pada daftar booking miliknya.
+        $this->actingAs($this->siswa, 'sanctum')
+            ->getJson('/api/bookings')
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $bookingId,
+                'status' => Booking::STATUS_APPROVED,
+            ]);
+
+        // Admin dapat memantau booking yang sudah disetujui.
+        $this->actingAs($this->admin, 'sanctum')
+            ->getJson('/api/bookings')
+            ->assertOk()
+            ->assertJsonFragment([
+                'id' => $bookingId,
+                'status' => Booking::STATUS_APPROVED,
+            ]);
+    }
+
 }

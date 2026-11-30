@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import {
   IconCalendar,
   IconCamera,
@@ -57,6 +58,7 @@ const roleTheme = {
 
 export default function Layout() {
   const { user, logout } = useAuth()
+  const { language, changeLanguage, t } = useLanguage()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
@@ -68,26 +70,26 @@ export default function Layout() {
   const theme = roleTheme[user.role] ?? roleTheme.admin
 
   const navItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: IconHome, end: true },
-    { to: '/booking/new', label: 'Borrowing Lab', icon: IconPlus },
+    { to: '/dashboard', label: t('dashboard'), icon: IconHome, end: true },
+    { to: '/booking/new', label: t('borrowingLab'), icon: IconPlus },
     {
       to: '/bookings',
-      label: user.can_approve ? 'Semua Borrowing' : 'Borrowing Saya',
+      label: user.can_approve ? t('allBorrowing') : t('myBorrowing'),
       icon: IconCalendar,
     },
-    { to: '/calendar', label: 'Kalender', icon: IconCalendar },
+    { to: '/calendar', label: t('calendar'), icon: IconCalendar },
     ...(user.can_approve
-      ? [{ to: '/approvals', label: 'Persetujuan', icon: IconCheckCircle }]
+      ? [{ to: '/approvals', label: t('approvals'), icon: IconCheckCircle }]
       : []),
-    { to: '/labs', label: user.role === 'admin' ? 'Kelola Lab' : 'Daftar Lab', icon: IconFlask },
-    { to: '/reports', label: 'Laporan', icon: IconCamera },
+    { to: '/labs', label: user.role === 'admin' ? t('manageLabs') : t('labs'), icon: IconFlask },
+    { to: '/reports', label: t('reports'), icon: IconCamera },
     ...(user.role === 'admin'
       ? [
-          { to: '/analytics', label: 'Statistik', icon: IconTrending },
-          { to: '/users', label: 'Kelola User', icon: IconUsers },
-          { to: '/audit-logs', label: 'Audit Logs', icon: IconShield },
-          { to: '/system-status', label: 'System Status', icon: IconChart },
-          { to: '/ip-management', label: 'IP Management', icon: IconShield },
+          { to: '/analytics', label: t('analytics'), icon: IconTrending },
+          { to: '/users', label: t('users'), icon: IconUsers },
+          { to: '/audit-logs', label: t('auditLogs'), icon: IconShield },
+          { to: '/system-status', label: t('systemStatus'), icon: IconChart },
+          { to: '/ip-management', label: t('ipManagement'), icon: IconShield },
         ]
       : []),
   ]
@@ -155,7 +157,7 @@ export default function Layout() {
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm font-medium text-brand-200 transition hover:bg-white/10 hover:text-white"
         >
           <IconLogout className="h-4 w-4" />
-          Keluar
+          {t('logout')}
         </button>
       </div>
     </div>
@@ -179,7 +181,7 @@ export default function Layout() {
             <button
               onClick={() => setSidebarOpen(false)}
               className="absolute right-3 top-4 rounded-lg p-1.5 text-brand-200 hover:bg-white/10"
-              aria-label="Tutup menu"
+              aria-label={t("closeMenu")}
             >
               <IconX className="h-5 w-5" />
             </button>
@@ -198,17 +200,21 @@ export default function Layout() {
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 lg:hidden"
-                aria-label="Buka menu"
+                aria-label={t("openMenu")}
               >
                 <IconMenu className="h-5 w-5" />
               </button>
               <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
                 <IconChart className="h-4 w-4" />
-                <span>Manajemen Penggunaan Lab Sekolah</span>
+                <span>{t('schoolLab')}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 text-sm text-slate-600">
-              <span className="hidden text-slate-400 sm:inline">Selamat datang,</span>
+              <div className="flex rounded-lg border border-slate-200 p-0.5 text-xs" aria-label="Language selector">
+                <button type="button" onClick={() => changeLanguage("id")} aria-pressed={language === "id"} className={`rounded px-2 py-1 ${language === "id" ? "bg-slate-800 text-white" : "text-slate-600"}`}>ID</button>
+                <button type="button" onClick={() => changeLanguage("en")} aria-pressed={language === "en"} className={`rounded px-2 py-1 ${language === "en" ? "bg-slate-800 text-white" : "text-slate-600"}`}>EN</button>
+              </div>
+              <span className="hidden text-slate-400 sm:inline">{t('welcome')}</span>
               <span className="font-semibold text-slate-800">{user.name}</span>
               <span
                 className={`hidden rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset md:inline ${roleBadge[user.role]}`}
@@ -218,8 +224,8 @@ export default function Layout() {
                 <button
                   onClick={() => navigate('/notifications')}
                   className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-                  aria-label="Notifikasi"
-                  title="Notifikasi"
+                  aria-label={t("notifications")}
+                  title={t("notifications")}
                 >
                   <IconInbox className="h-5 w-5" />
                 </button>

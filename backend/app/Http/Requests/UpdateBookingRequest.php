@@ -30,11 +30,19 @@ class UpdateBookingRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
-    /**
-     * Pesan error dalam Bahasa Indonesia.
-     */
     public function messages(): array
     {
+        if ($this->getPreferredLanguage(['en', 'id']) === 'en') {
+            return [
+                'lab_id.exists' => 'The selected laboratory could not be found.',
+                'kelas.max' => 'Class may not exceed 100 characters.',
+                'jurusan.max' => 'Major may not exceed 150 characters.',
+                'date.date_format' => 'The date must use the YYYY-MM-DD format.',
+                'date.after_or_equal' => 'The date cannot be in the past.',
+                'end_time.after' => 'End time must be later than start time.',
+            ];
+        }
+
         return [
             'lab_id.exists' => 'Lab yang dipilih tidak ditemukan.',
             'kelas.max' => 'Kelas maksimal 100 karakter.',

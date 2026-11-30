@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateLabRequest;
 use App\Http\Resources\LabResource;
 use App\Models\Booking;
 use App\Models\Lab;
+use App\Support\ApiMessage;
 use Illuminate\Http\Request;
 
 class LabController extends Controller
@@ -65,12 +66,12 @@ class LabController extends Controller
     /**
      * Hapus lab (admin).
      */
-    public function destroy(Lab $lab)
+    public function destroy(Request $request, Lab $lab)
     {
         $lab->delete();
 
         return response()->json([
-            'message' => 'Lab berhasil dihapus.',
+            'message' => ApiMessage::text($request, 'Lab berhasil dihapus.', 'Laboratory deleted successfully.'),
         ]);
     }
 
@@ -90,7 +91,7 @@ class LabController extends Controller
         if (! $lab->isAvailable()) {
             return response()->json([
                 'available' => false,
-                'message' => 'Lab tidak tersedia (status: '.$lab->status_label.').',
+                'message' => ApiMessage::text($request, 'Lab tidak tersedia (status: '.$lab->status_label.').', 'Laboratory unavailable (status: '.$lab->status_label.').'),
             ]);
         }
 

@@ -6,6 +6,7 @@ use App\Http\Resources\ReportResource;
 use App\Models\Booking;
 use App\Models\Report;
 use App\Models\ReportFile;
+use App\Support\ApiMessage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -48,7 +49,7 @@ class ReportController extends Controller
 
 if (! $user->canApprove() && $booking->user_id !== $user->id) {
     return response()->json([
-        'message' => 'Anda tidak dapat membuat laporan untuk borrowing milik pengguna lain.',
+        'message' => ApiMessage::text($request, 'Anda tidak dapat membuat laporan untuk borrowing milik pengguna lain.', 'You cannot create a report for another user’s borrowing.'),
     ], 403);
 }
 
@@ -59,12 +60,12 @@ if (
     && ($now->lt($startDateTime) || $now->greaterThanOrEqualTo($endDateTime))
 ) {
             return response()->json([
-                'message' => 'Laporan hanya dapat diunggah pada waktu borrowing yang telah dijadwalkan.',
+                'message' => ApiMessage::text($request, 'Laporan hanya dapat diunggah pada waktu borrowing yang telah dijadwalkan.', 'Reports can only be uploaded during the scheduled borrowing period.'),
             ], 422);
         }
         if ($booking->report()->exists()) {
             return response()->json([
-                'message' => 'Laporan untuk borrowing ini sudah dibuat.',
+                'message' => ApiMessage::text($request, 'Laporan untuk borrowing ini sudah dibuat.', 'A report has already been created for this borrowing.'),
             ], 422);
         }
         $photoPath = null;
@@ -125,7 +126,7 @@ if (
         ]);
         
         return response()->json([
-            'message' => 'Laporan berhasil disimpan.',
+            'message' => ApiMessage::text($request, 'Laporan berhasil disimpan.', 'Report saved successfully.'),
             'data' => new ReportResource(
                 $report->load([
                     'booking.user',
@@ -153,7 +154,7 @@ if (
         $user = $request->user();
         if (! $user->isAdmin() && $report->user_id !== $user->id) {
             return response()->json([
-                'message' => 'Anda tidak memiliki izin menghapus laporan ini.',
+                'message' => ApiMessage::text($request, 'Anda tidak memiliki izin menghapus laporan ini.', 'You are not allowed to delete this report.'),
             ], 403);
         }
         if ($report->photo) {
@@ -165,7 +166,7 @@ if (
         }
         $report->delete();
         return response()->json([
-            'message' => 'Laporan berhasil dihapus.',
+            'message' => ApiMessage::text($request, 'Laporan berhasil dihapus.', 'Report deleted successfully.'),
         ]);
     }
     public function showPhoto(Request $request, Report $report)
@@ -173,12 +174,12 @@ if (
         $user = $request->user();
         if (! $user->canApprove() && $report->user_id !== $user->id) {
             return response()->json([
-                'message' => 'Anda tidak memiliki izin melihat foto ini.',
+                'message' => ApiMessage::text($request, 'Anda tidak memiliki izin melihat foto ini.', 'You are not allowed to view this photo.'),
             ], 403);
         }
         if (! $report->photo || ! Storage::disk('private')->exists($report->photo)) {
             return response()->json([
-                'message' => 'Foto laporan tidak ditemukan.',
+                'message' => ApiMessage::text($request, 'Foto laporan tidak ditemukan.', 'Report photo not found.'),
             ], 404);
         }
         $path = $report->photo;
@@ -191,17 +192,17 @@ if (
         $user = $request->user();
         if ($file->report_id !== $report->id) {
             return response()->json([
-                'message' => 'File laporan tidak sesuai.',
+                'message' => ApiMessage::text($request, 'File laporan tidak sesuai.', 'The report file does not match this report.'),
             ], 404);
         }
         if (! $user->canApprove() && $report->user_id !== $user->id) {
             return response()->json([
-                'message' => 'Anda tidak memiliki izin melihat file ini.',
+                'message' => ApiMessage::text($request, 'Anda tidak memiliki izin melihat file ini.', 'You are not allowed to view this file.'),
             ], 403);
         }
         if (! Storage::disk('private')->exists($file->file)) {
             return response()->json([
-                'message' => 'File laporan tidak ditemukan.',
+                'message' => ApiMessage::text($request, 'File laporan tidak ditemukan.', 'Report file not found.'),
             ], 404);
         }
         return response()->file(

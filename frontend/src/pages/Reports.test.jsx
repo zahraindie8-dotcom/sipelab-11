@@ -17,6 +17,7 @@ vi.mock('../api/client', async (importOriginal) => {
 const approvedBooking = {
   id: 10,
   lab_name: 'Lab IPA',
+  status: 'completed',
   date: '2026-09-01',
   start_time: '08:00',
   end_time: '10:00',
@@ -66,10 +67,10 @@ async function openUploadModal() {
 }
 
 function attachPhoto() {
-  const input = screen.getByLabelText(/pilih foto/i)
-  fireEvent.change(input, {
-    target: { files: [new File(['foto'], 'foto.jpg', { type: 'image/jpeg' })] },
-  })
+  const photo = new File(['foto'], 'foto.jpg', { type: 'image/jpeg' })
+  fireEvent.change(screen.getByLabelText('Before'), { target: { files: [photo] } })
+  fireEvent.change(screen.getByLabelText('After'), { target: { files: [photo] } })
+  fireEvent.change(screen.getByLabelText('Deskripsi Aktivitas'), { target: { value: 'Praktikum jaringan komputer' } })
 }
 
 async function submitUpload() {
@@ -88,10 +89,11 @@ describe('Reports — pesan error validasi modal upload tampil ke pengguna', () 
     renderReports()
     await openUploadModal()
 
-    fireEvent.change(screen.getByLabelText('Booking (disetujui)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Borrowing (selesai)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Deskripsi Aktivitas'), { target: { value: 'Praktikum jaringan komputer' } })
     await submitUpload()
 
-    expect(screen.getByText('Foto bukti penggunaan wajib diunggah.')).toBeInTheDocument()
+    expect(screen.getByText('Minimal 1 file Before wajib diunggah.')).toBeInTheDocument()
     expect(client.post).not.toHaveBeenCalled()
   })
 
@@ -106,7 +108,7 @@ describe('Reports — pesan error validasi modal upload tampil ke pengguna', () 
     renderReports()
     await openUploadModal()
 
-    fireEvent.change(screen.getByLabelText('Booking (disetujui)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Borrowing (selesai)'), { target: { value: '10' } })
     attachPhoto()
     await submitUpload()
 
@@ -120,7 +122,7 @@ describe('Reports — pesan error validasi modal upload tampil ke pengguna', () 
     renderReports()
     await openUploadModal()
 
-    fireEvent.change(screen.getByLabelText('Booking (disetujui)'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText('Borrowing (selesai)'), { target: { value: '10' } })
     attachPhoto()
     await submitUpload()
 

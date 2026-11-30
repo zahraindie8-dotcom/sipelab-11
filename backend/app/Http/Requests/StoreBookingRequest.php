@@ -32,10 +32,36 @@ class StoreBookingRequest extends FormRequest
         ];
     }
     /**
-     * Pesan error dalam Bahasa Indonesia.
+     * Validation messages follow the language requested by the frontend.
      */
     public function messages(): array
     {
+        if ($this->getPreferredLanguage(['en', 'id']) === 'en') {
+            return [
+                'lab_id.required' => 'Please select a laboratory.',
+                'lab_id.exists' => 'The selected laboratory could not be found.',
+                'kelas.required' => 'Class is required.',
+                'kelas.max' => 'Class may not exceed 100 characters.',
+                'jurusan.required' => 'Major is required.',
+                'jurusan.max' => 'Major may not exceed 150 characters.',
+                'date.required' => 'Date is required.',
+                'date.date_format' => 'The date must use the YYYY-MM-DD format.',
+                'date.after_or_equal' => 'The date cannot be in the past.',
+                'start_time.required' => 'Start time is required.',
+                'start_time.date_format' => 'Start time must use the HH:MM format.',
+                'end_time.required' => 'End time is required.',
+                'end_time.date_format' => 'End time must use the HH:MM format.',
+                'end_time.after' => 'End time must be later than start time.',
+                'purpose.required' => 'Purpose is required.',
+                'purpose.max' => 'Purpose may not exceed 500 characters.',
+                'participant_count.required' => 'Number of participants is required.',
+                'participant_count.integer' => 'Number of participants must be a whole number.',
+                'participant_count.min' => 'At least one participant is required.',
+                'participant_count.max' => 'Number of participants may not exceed 500.',
+                'notes.max' => 'Notes may not exceed 1,000 characters.',
+            ];
+        }
+
         return [
             'lab_id.required' => 'Pilih lab terlebih dahulu.',
             'lab_id.exists' => 'Lab yang dipilih tidak ditemukan.',
@@ -49,12 +75,15 @@ class StoreBookingRequest extends FormRequest
             'start_time.required' => 'Jam mulai wajib diisi.',
             'start_time.date_format' => 'Format jam mulai tidak valid (HH:MM).',
             'end_time.required' => 'Jam selesai wajib diisi.',
+            'end_time.date_format' => 'Format jam selesai tidak valid (HH:MM).',
             'end_time.after' => 'Jam selesai harus setelah jam mulai.',
             'purpose.required' => 'Tujuan penggunaan wajib diisi.',
             'purpose.max' => 'Tujuan penggunaan maksimal 500 karakter.',
             'participant_count.required' => 'Jumlah peserta wajib diisi.',
+            'participant_count.integer' => 'Jumlah peserta harus berupa angka bulat.',
             'participant_count.min' => 'Jumlah peserta minimal 1 orang.',
             'participant_count.max' => 'Jumlah peserta maksimal 500 orang.',
+            'notes.max' => 'Catatan maksimal 1.000 karakter.',
         ];
     }
 }

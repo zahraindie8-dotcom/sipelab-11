@@ -42,17 +42,17 @@ function renderNewBooking() {
 // sehingga update state tidak memunculkan warning React.
 async function submitForm() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: /Ajukan Booking/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ajukan (?:Peminjaman|Booking)/ }))
   })
 }
 
 // Isi form lengkap lalu kirim.
-async function fillAndSubmit() {
+async function fillAndSubmit(date = '2027-09-01') {
   await waitFor(() => {
     expect(screen.getByRole('option', { name: /Lab Komputer 1/ })).toBeInTheDocument()
   })
   fireEvent.change(screen.getByLabelText('Pilih Laboratorium'), { target: { value: '1' } })
-  fireEvent.change(screen.getByLabelText('Tanggal'), { target: { value: '2026-09-01' } })
+  fireEvent.change(screen.getByLabelText('Tanggal'), { target: { value: date } })
   fireEvent.change(screen.getByLabelText('Jam Mulai'), { target: { value: '08:00' } })
   fireEvent.change(screen.getByLabelText('Jam Selesai'), { target: { value: '10:00' } })
   await submitForm()
@@ -84,20 +84,11 @@ describe('NewBooking — pesan error validasi ditampilkan ke pengguna', () => {
   })
 
   it('menampilkan pesan error validasi per-field (mis. tanggal masa lalu)', async () => {
-    client.post.mockRejectedValue({
-      response: {
-        status: 422,
-        data: {
-          message: 'Tanggal tidak boleh di masa lalu.',
-          errors: { date: ['Tanggal tidak boleh di masa lalu.'] },
-        },
-      },
-    })
-
     renderNewBooking()
-    await fillAndSubmit()
+    await fillAndSubmit('2026-09-01')
 
     expect(await screen.findByText('Tanggal tidak boleh di masa lalu.')).toBeInTheDocument()
+    expect(client.post).not.toHaveBeenCalled()
   })
 
   it('menampilkan pesan message umum saat error tidak berisi daftar errors', async () => {
@@ -138,6 +129,6 @@ describe('NewBooking — pesan error validasi ditampilkan ke pengguna', () => {
 
     expect(await screen.findByTestId('bookings-page')).toBeInTheDocument()
     expect(screen.getByTestId('bookings-page').dataset.highlight).toBe('42')
-    expect(screen.getByText('Booking berhasil dibuat. Menunggu persetujuan.')).toBeInTheDocument()
+    expect(screen.getByText('Pengajuan peminjaman berhasil dikirim dan sedang menunggu persetujuan guru/admin.')).toBeInTheDocument()
   })
 })

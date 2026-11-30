@@ -454,4 +454,46 @@ class ValidationTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('booking_id');
     }
+
+    public function test_booking_validation_messages_follow_accept_language(): void
+    {
+        $payload = $this->validBookingPayload(['date' => '2020-01-01']);
+
+        $this->withHeader('Accept-Language', 'en')
+            ->actingAs($this->siswa, 'sanctum')
+            ->postJson('/api/bookings', $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.date.0', 'The date cannot be in the past.');
+
+        $this->withHeader('Accept-Language', 'id')
+            ->actingAs($this->siswa, 'sanctum')
+            ->postJson('/api/bookings', $payload)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.date.0', 'Tanggal tidak boleh di masa lalu.');
+    }
+
+    public function test_booking_schedule_conflict_message_is_localized(): void
+    {
+        $date = now()->addDay()->toDateString();
+
+        Booking::create([
+            'user_id' => $this->guru->id,
+            'lab_id' => $this->lab->id,
+            'date' => $date,
+            'start_time' => '09:00:00',
+            'end_time' => '11:00:00',
+            'status' => Booking::STATUS_APPROVED,
+        ]);
+
+        $this->withHeader('Accept-Language', 'en')
+            ->actingAs($this->siswa, 'sanctum')
+            ->postJson('/api/bookings', $this->validBookingPayload([
+                'date' => $date,
+                'start_time' => '10:00',
+                'end_time' => '12:00',
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.schedule.0', 'Schedule conflict: the laboratory is already booked for the selected date and time.');
+    }
+
 }

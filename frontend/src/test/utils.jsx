@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../context/AuthContext'
 import { ToastProvider } from '../context/ToastContext'
+import { LanguageProvider } from '../context/LanguageContext'
 
 /**
  * Render komponen yang membutuhkan Router + AuthContext + Toast dengan user palsu.
@@ -10,6 +11,7 @@ import { ToastProvider } from '../context/ToastContext'
 export function renderWithAuth(ui, { user = null, route = '/', ...options } = {}) {
   return render(
     <MemoryRouter initialEntries={[route]}>
+      <LanguageProvider>
       <ToastProvider>
         <AuthContext.Provider
           value={{
@@ -23,6 +25,7 @@ export function renderWithAuth(ui, { user = null, route = '/', ...options } = {}
           {ui}
         </AuthContext.Provider>
       </ToastProvider>
+      </LanguageProvider>
     </MemoryRouter>,
     options,
   )
