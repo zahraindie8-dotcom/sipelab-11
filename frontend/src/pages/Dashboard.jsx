@@ -11,11 +11,11 @@ export default function Dashboard() {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (params = {}) => {
     setLoading(true)
     setError(null)
     try {
-      const res = await client.get('/dashboard')
+      const res = await client.get('/dashboard', { params })
       setData(res.data)
     } catch (err) {
       const errorMsg = err?.response?.data?.message || err?.message || 'Gagal memuat data dashboard. Pastikan Anda sudah login.'
@@ -27,7 +27,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (user) {
-      fetchData()
+      fetchData(user.role === 'guru' ? { period: '6m' } : {})
     } else {
       setLoading(false)
     }
@@ -48,7 +48,7 @@ export default function Dashboard() {
           <p className="text-center text-sm font-medium text-rose-600">{error}</p>
         </div>
         <div className="text-center">
-          <button onClick={fetchData} className="btn-primary">
+          <button onClick={() => fetchData(user.role === 'guru' ? { period: '6m' } : {})} className="btn-primary">
             Coba Lagi
           </button>
         </div>
