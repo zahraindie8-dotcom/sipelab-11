@@ -46,3 +46,22 @@ jobs:
           php-version: '8.3'
       - name: Lint backend PHP files
         run: php -l backend/app/Support/ApiMessage.php && php -l backend/app/Http/Controllers/Api/BookingController.php && php -l backend/app/Http/Controllers/Api/AuthController.php && php -l backend/app/Http/Controllers/Api/NotificationController.php && php -l backend/app/Http/Controllers/Api/ReportController.php && php -l backend/app/Http/Controllers/Api/LabController.php && php -l backend/app/Http/Requests/StoreBookingRequest.php && php -l backend/app/Http/Requests/UpdateBookingRequest.php && php -l backend/app/Http/Requests/StoreReportRequest.php && php -l backend/app/Http/Requests/StoreLabRequest.php && php -l backend/app/Http/Requests/UpdateLabRequest.php
+
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, fileinfo
+          coverage: none
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Run Laravel feature and unit tests
+        run: vendor/bin/phpunit
